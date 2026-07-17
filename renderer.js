@@ -8,11 +8,11 @@ let selectedAction = ACTIONS.SWITCH_RESTART;
 let refreshInFlight = false;
 let workspaceModalState = null;
 let currentSessionEmail = '';
+let cliInfoState = { packageName: 'codex-profiles', version: '', available: false, error: '' };
 
 const elements = {
-  cliStatusIndicator: document.getElementById('cli-status-indicator'),
-  cliStatusText: document.getElementById('cli-status-text'),
   refreshButton: document.getElementById('btn-refresh'),
+  helpButton: document.getElementById('btn-open-help'),
   actionSelect: document.getElementById('action-select'),
   activeSection: document.getElementById('active-profile-section'),
   activeContainer: document.getElementById('active-profile-container'),
@@ -34,6 +34,9 @@ const elements = {
   closeWorkspaceModalButton: document.getElementById('btn-close-workspace-modal'),
   cancelWorkspaceButton: document.getElementById('btn-cancel-workspace'),
   saveWorkspaceButton: document.getElementById('btn-save-workspace'),
+  helpModal: document.getElementById('help-modal'),
+  helpModalCliVersion: document.getElementById('help-modal-cli-version'),
+  closeHelpModalButton: document.getElementById('btn-close-help-modal'),
 };
 
 function showLoading(title, message) {
@@ -256,6 +259,42 @@ function renderProfiles({ focusFirst = false } = {}) {
 function renderCurrentSessionEmail() {
   if (!elements.currentSessionEmail) return;
   elements.currentSessionEmail.textContent = currentSessionEmail ? `(${currentSessionEmail})` : '';
+}
+
+function sizeActionSelect() {
+  if (!elements.actionSelect) return;
+  const selectedText = elements.actionSelect.options[elements.actionSelect.selectedIndex]?.text || '';
+  const computed = window.getComputedStyle(elements.actionSelect);
+  const measurer = document.createElement('span');
+  measurer.style.position = 'absolute';
+  measurer.style.visibility = 'hidden';
+  measurer.style.whiteSpace = 'pre';
+  measurer.style.font = computed.font;
+  measurer.textContent = selectedText;
+  document.body.append(measurer);
+  const textWidth = Math.ceil(measurer.getBoundingClientRect().width);
+  measurer.remove();
+  elements.actionSelect.style.width = `${textWidth + 28}px`;
+}
+
+function renderHelpModal() {
+  if (!elements.helpModalCliVersion) return;
+  if (cliInfoState.available) {
+    elements.helpModalCliVersion.textContent = `${cliInfoState.packageName} v${cliInfoState.version}`;
+    return;
+  }
+  elements.helpModalCliVersion.textContent = cliInfoState.error
+    ? `${cliInfoState.packageName} unavailable: ${cliInfoState.error}`
+    : `Checking ${cliInfoState.packageName}…`;
+}
+
+function openHelpModal() {
+  renderHelpModal();
+  elements.helpModal.showModal();
+}
+
+function closeHelpModal() {
+  if (elements.helpModal.open) elements.helpModal.close();
 }
 
 async function refreshProfiles({ showOverlay = false, focusFirst = false } = {}) {
@@ -500,6 +539,7 @@ async function saveWorkspaceSelection() {
   }
   closeWorkspaceModal();
   announce(`Saved workspace for ${profileName(profile)}`);
+  await refreshProfiles();
 }
 
 async function initialize() {
@@ -513,10 +553,13 @@ async function initialize() {
     selectedAction = normalizeStoredAction(elements.actionSelect.value);
     elements.actionSelect.value = selectedAction;
     localStorage.setItem('profileAction', selectedAction);
+    sizeActionSelect();
     renderProfiles({ focusFirst: true });
   });
 
+  sizeActionSelect();
   elements.refreshButton.addEventListener('click', () => refreshProfiles({ showOverlay: true }));
+  elements.helpButton.addEventListener('click', openHelpModal);
   elements.saveNewProfile.addEventListener('click', saveNewProfile);
   elements.newProfileLabel.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') saveNewProfile();
@@ -530,16 +573,30 @@ async function initialize() {
     event.preventDefault();
     closeWorkspaceModal();
   });
+  elements.closeHelpModalButton.addEventListener('click', closeHelpModal);
+  elements.helpModal.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeHelpModal();
+  });
 
   const cliInfo = await window.api.getCLIInfo();
   if (cliInfo.success) {
-    elements.cliStatusIndicator.className = 'status-indicator online';
-    elements.cliStatusText.textContent = `Local CLI v${cliInfo.version}`;
+    cliInfoState = {
+      packageName: cliInfo.packageName || 'codex-profiles',
+      version: cliInfo.version || '',
+      available: true,
+      error: '',
+    };
   } else {
-    elements.cliStatusIndicator.className = 'status-indicator offline';
-    elements.cliStatusText.textContent = 'Local CLI unavailable';
+    cliInfoState = {
+      packageName: 'codex-profiles',
+      version: '',
+      available: false,
+      error: cliInfo.error || 'unknown error',
+    };
     window.alert(`The project-local codex-profiles dependency is unavailable. Run npm install.\n\n${cliInfo.error}`);
   }
+  renderHelpModal();
 
   await refreshProfiles({ showOverlay: true, focusFirst: true });
   window.setInterval(() => {

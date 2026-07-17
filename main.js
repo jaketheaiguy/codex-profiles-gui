@@ -3,6 +3,10 @@ const { execFile } = require('node:child_process');
 const path = require('node:path');
 
 const { CodexProfilesCli } = require('./lib/codex-profiles-cli');
+const {
+  backupSavedProfile,
+  restoreSavedProfile,
+} = require('./lib/current-session-profile');
 const { ProfileInstanceManager } = require('./lib/profile-instances');
 
 let mainWindow;
@@ -54,7 +58,7 @@ function failure(error) {
 function registerIpcHandlers(cli, instances) {
   ipcMain.handle('get-cli-info', async () => {
     try {
-      return success(await cli.version());
+      return success({ packageName: 'codex-profiles', ...(await cli.version()) });
     } catch (error) {
       return failure(error);
     }
@@ -62,16 +66,22 @@ function registerIpcHandlers(cli, instances) {
 
   ipcMain.handle('get-profile-status', async () => {
     try {
+      const status = await cli.statusAll();
       let currentSessionEmail = '';
+      const tempProfileBackup = await backupSavedProfile({
+        statusSnapshot: status,
+        label: TEMP_PROFILE_LABEL,
+      });
       try {
         await cli.save({ label: TEMP_PROFILE_LABEL });
         const currentStatus = await cli.status({ label: TEMP_PROFILE_LABEL });
         currentSessionEmail = typeof currentStatus.email === 'string' ? currentStatus.email : '';
       } catch {
         currentSessionEmail = '';
+      } finally {
+        await restoreSavedProfile(tempProfileBackup);
       }
 
-      const status = await cli.statusAll();
       const visibleProfiles = [];
       for (const profile of status.profiles || []) {
         if (profile && profile.label === TEMP_PROFILE_LABEL) continue;

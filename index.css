@@ -47,7 +47,13 @@ select {
   font: inherit;
 }
 
-button:focus-visible,
+
+button.profile-card-target:focus-visible {
+  outline: none !important;
+  ;
+}
+
+button:not(.profile-card-target):focus-visible,
 input:focus-visible,
 select:focus-visible {
   outline: 2px solid var(--focus);
@@ -82,7 +88,7 @@ select:focus-visible {
 
 .app-header {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 18px;
   padding-bottom: 16px;
@@ -116,22 +122,22 @@ h1 {
 .header-tools {
   margin-left: auto;
   gap: 10px;
+  justify-content: flex-end;
 }
 
 .toolbar-select {
+  flex: 0 0 auto;
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
+  padding: 7px 12px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.04);
 }
 
-.toolbar-select-label,
 .section-label,
-.save-panel > label,
+.save-panel>label,
 .dialog-label {
   color: var(--muted);
   font-size: 11px;
@@ -141,9 +147,9 @@ h1 {
 }
 
 .toolbar-select select {
-  min-width: 0;
-  width: 152px;
-  padding-right: 18px;
+  width: auto;
+  max-width: 240px;
+  padding-right: 20px;
   border: 0;
   color: var(--text);
   background: transparent;
@@ -151,41 +157,11 @@ h1 {
   appearance: none;
   font-size: 12px;
   font-weight: 700;
+  text-overflow: ellipsis;
 }
 
 .toolbar-select select option {
   color: #0a120d;
-}
-
-.header-status {
-  gap: 8px;
-  padding: 7px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.status-indicator {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--muted);
-}
-
-.status-indicator.online {
-  background: var(--primary);
-  box-shadow: 0 0 10px rgba(134, 215, 149, 0.7);
-}
-
-.status-indicator.offline {
-  background: var(--danger);
-}
-
-.status-text {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 .icon-button {
@@ -234,7 +210,7 @@ h1 {
 }
 
 .section-label,
-.save-panel > label,
+.save-panel>label,
 .save-panel-label-row {
   margin-bottom: 8px;
 }
@@ -250,6 +226,7 @@ h1 {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding: 3px;
 }
 
 .profile-card {
@@ -265,7 +242,7 @@ h1 {
 }
 
 .profile-card.is-focused {
-  border-color: rgba(213, 255, 178, 0.72);
+  outline: 3px solid rgba(213, 255, 178, 1);
   box-shadow: 0 0 0 2px rgba(213, 255, 178, 0.24), 0 16px 36px rgba(0, 0, 0, 0.28);
 }
 
@@ -467,7 +444,7 @@ h1 {
 .save-panel-label-row {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 12px;
 }
 
@@ -644,7 +621,7 @@ h1 {
   transform: translateY(-1px);
 }
 
-.workspace-option input:checked + .workspace-option-body {
+.workspace-option input:checked+.workspace-option-body {
   border-color: rgba(134, 215, 149, 0.62);
   background: rgba(134, 215, 149, 0.12);
 }
@@ -685,6 +662,38 @@ h1 {
   gap: 8px;
 }
 
+.info-modal-card {
+  width: min(100vw - 32px, 560px);
+}
+
+.info-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.info-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.info-section p:last-child,
+.info-list {
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.info-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.info-list li + li {
+  margin-top: 6px;
+}
+
 ::-webkit-scrollbar {
   width: 7px;
 }
@@ -716,20 +725,14 @@ h1 {
     flex-wrap: wrap;
   }
 
-  .toolbar-select {
-    flex: 1 1 240px;
-  }
-
   .toolbar-select select {
-    min-width: 0;
-    width: 100%;
+    max-width: min(100%, 240px);
   }
 }
 
 @media (max-width: 560px) {
-  .subtitle,
-  .status-text,
-  .toolbar-select-label {
+
+  .subtitle {
     display: none;
   }
 
