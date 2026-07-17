@@ -5,7 +5,7 @@ const test = require('node:test');
 const {
   CodexProfilesCli,
   resolveLocalCliExecutable,
-} = require('../lib/codex-profiles-cli');
+} = require('../src/lib/codex-profiles-cli');
 
 test('resolves the codex-profiles executable from this project', () => {
   const executable = resolveLocalCliExecutable();

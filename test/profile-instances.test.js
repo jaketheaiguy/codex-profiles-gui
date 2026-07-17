@@ -4,7 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 
-const { ProfileInstanceManager } = require('../lib/profile-instances');
+const { ProfileInstanceManager } = require('../src/lib/profile-instances');
 
 async function makeFixture() {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'codex-profile-manager-'));

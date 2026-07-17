@@ -2,9 +2,10 @@
   "name": "codex-profiles-gui",
   "version": "1.0.0",
   "description": "Desktop GUI wrapper for codex-profiles",
-  "main": "main.js",
+  "main": "src/main.js",
   "scripts": {
-    "postinstall": "install-electron",
+    "postinstall": "install-electron && node src/scripts/create-shortcut.js",
+    "create-shortcut": "node src/scripts/create-shortcut.js",
     "start": "electron .",
     "test": "node --test"
   },

@@ -3,12 +3,10 @@ const { execFile } = require('node:child_process');
 const path = require('node:path');
 
 const { CodexProfilesCli } = require('./lib/codex-profiles-cli');
-const {
-  backupSavedProfile,
-  restoreSavedProfile,
-} = require('./lib/current-session-profile');
+const { readCurrentSessionEmail } = require('./lib/current-session-email');
 const { mergeProfileStatus } = require('./lib/profile-status');
 const { ProfileInstanceManager } = require('./lib/profile-instances');
+const { UserPreferences } = require('./lib/user-preferences');
 
 let mainWindow;
 const TEMP_PROFILE_LABEL = '_codex-profiles-gui-temp';
@@ -19,7 +17,7 @@ function createWindow() {
     height: 760,
     minWidth: 520,
     minHeight: 600,
-    icon: path.join(__dirname, 'icon.png'),
+    icon: path.join(__dirname, '..', 'shortcut', 'icon.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -29,7 +27,7 @@ function createWindow() {
     title: 'Codex Profile Manager',
   });
 
-  mainWindow.loadFile('index.html');
+  mainWindow.loadFile(path.join(__dirname, 'index.html'));
 }
 
 function execFileSafe(executable, args, { ignoreFailure = false } = {}) {
@@ -56,10 +54,26 @@ function failure(error) {
   };
 }
 
-function registerIpcHandlers(cli, instances) {
+function registerIpcHandlers(cli, instances, preferences) {
   ipcMain.handle('get-cli-info', async () => {
     try {
       return success({ packageName: 'codex-profiles', ...(await cli.version()) });
+    } catch (error) {
+      return failure(error);
+    }
+  });
+
+  ipcMain.handle('get-action-preference', async () => {
+    try {
+      return success({ action: await preferences.getAction() });
+    } catch (error) {
+      return failure(error);
+    }
+  });
+
+  ipcMain.handle('set-action-preference', async (_event, { action } = {}) => {
+    try {
+      return success({ action: await preferences.setAction(action) });
     } catch (error) {
       return failure(error);
     }
@@ -69,20 +83,7 @@ function registerIpcHandlers(cli, instances) {
     try {
       const status = await cli.statusAll();
       const savedProfiles = await cli.list();
-      let currentSessionEmail = '';
-      const tempProfileBackup = await backupSavedProfile({
-        statusSnapshot: status,
-        label: TEMP_PROFILE_LABEL,
-      });
-      try {
-        await cli.save({ label: TEMP_PROFILE_LABEL });
-        const currentStatus = await cli.status({ label: TEMP_PROFILE_LABEL });
-        currentSessionEmail = typeof currentStatus.email === 'string' ? currentStatus.email : '';
-      } catch {
-        currentSessionEmail = '';
-      } finally {
-        await restoreSavedProfile(tempProfileBackup);
-      }
+      const currentSessionEmail = await readCurrentSessionEmail();
 
       const visibleProfiles = [];
       const profilesWithStatus = mergeProfileStatus({
@@ -112,6 +113,9 @@ function registerIpcHandlers(cli, instances) {
     try {
       if (typeof restartCodex !== 'boolean') {
         throw new TypeError('restartCodex must be a boolean');
+      }
+      if (restartCodex && process.platform !== 'win32') {
+        throw new Error('Switch Profile + Restart is currently supported on Windows only. Choose Switch Profile instead.');
       }
       if (restartCodex) {
         await execFileSafe('taskkill.exe', ['/F', '/IM', 'Codex.exe'], { ignoreFailure: true });
@@ -200,8 +204,10 @@ function registerIpcHandlers(cli, instances) {
 
 app.whenReady().then(() => {
   const cli = new CodexProfilesCli();
-  const instances = new ProfileInstanceManager({ userDataPath: app.getPath('userData') });
-  registerIpcHandlers(cli, instances);
+  const userDataPath = app.getPath('userData');
+  const instances = new ProfileInstanceManager({ userDataPath });
+  const preferences = new UserPreferences({ userDataPath });
+  registerIpcHandlers(cli, instances, preferences);
   createWindow();
 
   app.on('activate', () => {

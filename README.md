@@ -1,26 +1,29 @@
 # Codex Profiles GUI
 
-A Windows desktop manager for saved Codex authentication profiles. The app uses the project-local [`codex-profiles`](https://www.npmjs.com/package/codex-profiles) dependency, displays account usage, switches the active profile, and can launch Codex Desktop instances for multiple accounts with per-profile workspace selection.
+An Electron desktop manager for saved Codex authentication profiles. The app uses the project-local [`codex-profiles`](https://www.npmjs.com/package/codex-profiles) dependency, displays account usage, switches the active profile, and can launch Codex Desktop instances for multiple accounts with per-profile workspace selection.
 
 ## Features
 
 - **Project-local CLI**: `npm install` installs the pinned `codex-profiles` package and the app resolves its executable directly from `node_modules`. No global install or global npm bin directory is required.
 - **Live usage**: Runs `codex-profiles status --all --json` at startup, after profile operations, on manual refresh, when the window becomes visible, and every 10 seconds while visible.
-- **Three persisted actions**:
+- **Three persisted actions**: The choice is stored in Electron's per-user application-data directory (`preferences.json`), never in this Git checkout.
   - **Switch Profile + Restart** (default): switches the saved profile and restarts Codex.
   - **Switch Profile**: switches credentials without restarting Codex.
   - **Launch Instance**: starts a separate Codex Desktop process with isolated browser data and a hybrid per-profile Codex home.
 - **Per-profile workspace selection**: Each saved profile can target the current Codex workspace, a suggested isolated workspace, another tracked workspace, or a folder chosen from the filesystem.
 - **Default workspace behavior**: Every profile launches against the main Codex workspace unless you explicitly pick another workspace.
-- **Current-session email display**: The app keeps a hidden `_codex-profiles-gui-temp` saved profile refreshed in the background so it can show the currently active account email next to the save-current form.
+- **Current-session email display**: The app reads the email claim directly from the local `.codex/auth.json` ID-token payload. Refreshing the UI does not save, overwrite, or restore any profile.
 - **Tracked instances**: Records the root PID, workspace path, and profile ID for instances launched by this app. Running cards can kill and replace their own tracked process tree after confirmation. Stale PIDs are removed automatically.
 - **Keyboard-accessible cards**: Profile cards are native buttons with focus-specific instructions, usage progress semantics, and a workspace modal for per-profile launch settings.
 
-## Requirements
+## Requirements and platform support
 
-- Windows 10 or 11
 - Node.js 22.12 or newer
-- Codex Desktop for the **Launch Instance** action
+- Codex Desktop for the **Launch Instance** action.
+
+`codex-profiles` ships native npm packages for Windows, macOS, and Linux. This GUI uses those project-local packages, and its profile listing, usage polling, and **Switch Profile** action are designed to work on all three platforms. Windows is the only platform tested so far.
+
+**Switch Profile + Restart** and **Launch Instance** are currently Windows-only because they depend on Windows process and Codex Desktop launch behavior. On macOS or Linux, choose **Switch Profile**. The generated shortcut/launcher is provided on all three platforms but is not yet cross-platform tested.
 
 ## Install and run
 
@@ -30,6 +33,18 @@ npm start
 ```
 
 The `start` script automatically uses `node_modules/.bin/electron`; neither Electron nor `codex-profiles` should be installed globally.
+
+### App shortcut
+
+`npm install` automatically generates a launcher for the current installation path after Electron is installed. Generate or refresh it manually with:
+
+```powershell
+npm run create-shortcut
+```
+
+- On Windows, this creates a Start Menu shortcut named **Codex Profiles**, using `shortcut/icon.ico`. You can pin it to the taskbar or Start menu.
+- On macOS, this creates `Codex Profiles.command` on the Desktop (or in the home directory if no Desktop directory exists).
+- On Linux, this creates an application-menu `.desktop` entry under `~/.local/share/applications` (or `$XDG_DATA_HOME/applications`).
 
 Run the automated checks with:
 
@@ -52,13 +67,14 @@ The app does not claim arbitrary Codex windows it did not launch. It only report
 ## Project structure
 
 ```text
-lib/codex-profiles-cli.js  Local CLI resolution and argument-safe commands
-lib/profile-instances.js   Isolated Codex launch and PID registry
-main.js                    Electron window and IPC handlers
-preload.js                 Context-isolated renderer bridge
-profile-ui.js              Tested UI formatting and action helpers
-renderer.js                Usage polling, card rendering, and interactions
-index.html / index.css     Accessible desktop UI
+src/lib/                   Local CLI, auth-email parsing, preferences, instance, and status logic
+src/main.js                Electron window and IPC handlers
+src/preload.js             Context-isolated renderer bridge
+src/profile-ui.js          Tested UI formatting and action helpers
+src/renderer.js            Usage polling, card rendering, and interactions
+src/index.html / index.css Accessible desktop UI
+src/scripts/               Cross-platform shortcut generator
+shortcut/                  Checked-in Windows shortcut assets and PowerShell wrapper
 test/                      Node test suite
 ```
 

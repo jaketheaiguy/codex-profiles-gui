@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-const { mergeProfileStatus } = require('../lib/profile-status');
+const { mergeProfileStatus } = require('../src/lib/profile-status');
 
 test('associates an unsaved current session with its matching saved profile', () => {
   const profiles = mergeProfileStatus({

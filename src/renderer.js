@@ -543,16 +543,24 @@ async function saveWorkspaceSelection() {
 }
 
 async function initialize() {
-  const storedAction = localStorage.getItem('profileAction');
+  const persistedAction = await window.api.getActionPreference();
+  const legacyStoredAction = localStorage.getItem('profileAction');
+  const storedAction = persistedAction.success && persistedAction.action
+    ? persistedAction.action
+    : legacyStoredAction;
   const legacyRestart = localStorage.getItem('autoRestartCodex');
   selectedAction = storedAction
     ? normalizeStoredAction(storedAction)
     : legacyRestart === 'false' ? ACTIONS.SWITCH : ACTIONS.SWITCH_RESTART;
   elements.actionSelect.value = selectedAction;
+  if (legacyStoredAction && (!persistedAction.success || !persistedAction.action)) {
+    void window.api.setActionPreference({ action: selectedAction });
+    localStorage.removeItem('profileAction');
+  }
   elements.actionSelect.addEventListener('change', () => {
     selectedAction = normalizeStoredAction(elements.actionSelect.value);
     elements.actionSelect.value = selectedAction;
-    localStorage.setItem('profileAction', selectedAction);
+    void window.api.setActionPreference({ action: selectedAction });
     sizeActionSelect();
     renderProfiles({ focusFirst: true });
   });

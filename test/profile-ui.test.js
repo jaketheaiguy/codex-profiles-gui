@@ -6,7 +6,7 @@ const {
   describeUsageWindow,
   getCardPrompt,
   normalizeStoredAction,
-} = require('../profile-ui');
+} = require('../src/profile-ui');
 
 test('defaults persisted actions to switch and restart', () => {
   assert.equal(normalizeStoredAction(null), ACTIONS.SWITCH_RESTART);

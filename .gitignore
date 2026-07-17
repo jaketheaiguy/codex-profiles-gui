@@ -3,3 +3,4 @@ node_modules/
 *.tgz
 .fresh-install-verification/
 .electron-pack-inspect/
+.assets/

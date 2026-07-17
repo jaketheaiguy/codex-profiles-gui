@@ -2,6 +2,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
   getCLIInfo: () => ipcRenderer.invoke('get-cli-info'),
+  getActionPreference: () => ipcRenderer.invoke('get-action-preference'),
+  setActionPreference: (params) => ipcRenderer.invoke('set-action-preference', params),
   getProfileStatus: () => ipcRenderer.invoke('get-profile-status'),
   switchProfile: (params) => ipcRenderer.invoke('switch-profile', params),
   getProfileInstances: () => ipcRenderer.invoke('get-profile-instances'),

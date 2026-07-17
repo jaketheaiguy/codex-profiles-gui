@@ -194,7 +194,7 @@ h1 {
   padding-left: 18px;
 }
 
-.info-list li + li {
+.info-list li+li {
   margin-top: 6px;
 }
 
@@ -711,7 +711,7 @@ h1 {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 620px) {
   .app-container {
     width: 100%;
     padding: 18px 16px 16px;
