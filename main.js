@@ -7,6 +7,7 @@ const {
   backupSavedProfile,
   restoreSavedProfile,
 } = require('./lib/current-session-profile');
+const { mergeProfileStatus } = require('./lib/profile-status');
 const { ProfileInstanceManager } = require('./lib/profile-instances');
 
 let mainWindow;
@@ -67,6 +68,7 @@ function registerIpcHandlers(cli, instances) {
   ipcMain.handle('get-profile-status', async () => {
     try {
       const status = await cli.statusAll();
+      const savedProfiles = await cli.list();
       let currentSessionEmail = '';
       const tempProfileBackup = await backupSavedProfile({
         statusSnapshot: status,
@@ -83,8 +85,12 @@ function registerIpcHandlers(cli, instances) {
       }
 
       const visibleProfiles = [];
-      for (const profile of status.profiles || []) {
-        if (profile && profile.label === TEMP_PROFILE_LABEL) continue;
+      const profilesWithStatus = mergeProfileStatus({
+        statusProfiles: status.profiles,
+        savedProfiles: savedProfiles.profiles,
+        hiddenLabel: TEMP_PROFILE_LABEL,
+      });
+      for (const profile of profilesWithStatus) {
         const workspaceSelection = await instances.getWorkspaceSelection({
           id: profile.id,
           label: profile.label || '',
