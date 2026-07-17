@@ -25,6 +25,7 @@
   --focus: #d5ffb2;
   --shadow: 0 22px 60px rgba(0, 0, 0, 0.36);
   --radius: 16px;
+  --card-border-width: 2px;
 }
 
 body {
@@ -113,6 +114,7 @@ h1 {
 }
 
 .header-tools {
+  margin-left: auto;
   gap: 10px;
 }
 
@@ -139,11 +141,16 @@ h1 {
 }
 
 .toolbar-select select {
-  min-width: 176px;
+  min-width: 0;
+  width: 152px;
+  padding-right: 18px;
   border: 0;
   color: var(--text);
   background: transparent;
   cursor: pointer;
+  appearance: none;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .toolbar-select select option {
@@ -227,7 +234,8 @@ h1 {
 }
 
 .section-label,
-.save-panel > label {
+.save-panel > label,
+.save-panel-label-row {
   margin-bottom: 8px;
 }
 
@@ -245,22 +253,20 @@ h1 {
 }
 
 .profile-card {
-  overflow: hidden;
-  border: 1px solid var(--border);
+  border: var(--card-border-width) solid var(--border);
   border-radius: var(--radius);
   background: linear-gradient(180deg, rgba(18, 27, 22, 0.95), rgba(11, 18, 14, 0.95));
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
-  transition: border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
 }
 
 .profile-card:hover {
   border-color: var(--border-strong);
-  transform: translateY(-1px);
 }
 
 .profile-card.is-focused {
   border-color: rgba(213, 255, 178, 0.72);
-  box-shadow: 0 0 0 1px rgba(213, 255, 178, 0.25), 0 16px 36px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 0 0 2px rgba(213, 255, 178, 0.24), 0 16px 36px rgba(0, 0, 0, 0.28);
 }
 
 .profile-card.active-profile {
@@ -298,10 +304,6 @@ h1 {
 .profile-card.is-focused .card-prompt {
   color: var(--primary-strong);
   background: var(--surface-banner-hover);
-}
-
-.profile-card.is-focused .card-prompt {
-  border-top-color: transparent;
 }
 
 .profile-header-row {
@@ -407,7 +409,6 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-top: 1px solid rgba(120, 173, 130, 0.22);
   color: #dce6de;
   background: var(--surface-banner);
   font-size: 10px;
@@ -425,7 +426,7 @@ h1 {
   flex-wrap: wrap;
   gap: 7px;
   padding: 9px;
-  border-top: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.02);
 }
 
 .btn {
@@ -461,6 +462,19 @@ h1 {
 .save-panel {
   flex: 0 0 auto;
   padding-top: 2px;
+}
+
+.save-panel-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.save-panel-email {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .panel-inner {

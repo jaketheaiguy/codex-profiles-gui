@@ -46,7 +46,10 @@
         </div>
 
         <div id="save-new-profile-panel" class="save-panel">
-          <label for="new-profile-label">Save Current Session</label>
+          <div class="save-panel-label-row">
+            <label for="new-profile-label">Save Current Session</label>
+            <span id="current-session-email" class="save-panel-email"></span>
+          </div>
           <div class="panel-inner">
             <input type="text" id="new-profile-label" maxlength="512" placeholder="New profile label" autocomplete="off">
             <button id="btn-save-new-profile" class="btn btn-primary" type="button">Save</button>

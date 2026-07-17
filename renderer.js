@@ -7,6 +7,7 @@ let profileInstances = {};
 let selectedAction = ACTIONS.SWITCH_RESTART;
 let refreshInFlight = false;
 let workspaceModalState = null;
+let currentSessionEmail = '';
 
 const elements = {
   cliStatusIndicator: document.getElementById('cli-status-indicator'),
@@ -19,6 +20,7 @@ const elements = {
   profilesGrid: document.getElementById('profiles-grid'),
   newProfileLabel: document.getElementById('new-profile-label'),
   saveNewProfile: document.getElementById('btn-save-new-profile'),
+  currentSessionEmail: document.getElementById('current-session-email'),
   loadingOverlay: document.getElementById('loading-overlay'),
   loadingTitle: document.getElementById('loading-title'),
   loadingMessage: document.getElementById('loading-message'),
@@ -174,7 +176,7 @@ function createManagementActions(profile) {
     createActionButton(
       'btn btn-action btn-action-workspace',
       'Set Workspace',
-      `Choose the workspace for ${profileName(profile)}`,
+      profile.workspaceButtonTooltip || 'Default Workspace',
       () => openWorkspaceModal(profile),
     ),
   );
@@ -203,13 +205,8 @@ function createActionCard(profile) {
   button.append(prompt);
   setPromptState(card, prompt, profile, false);
 
-  const activatePrompt = () => setPromptState(card, prompt, profile, true);
-  const deactivatePrompt = () => setPromptState(card, prompt, profile, false);
-
-  button.addEventListener('focus', activatePrompt);
-  button.addEventListener('blur', deactivatePrompt);
-  card.addEventListener('mouseenter', activatePrompt);
-  card.addEventListener('mouseleave', deactivatePrompt);
+  button.addEventListener('focus', () => setPromptState(card, prompt, profile, true));
+  button.addEventListener('blur', () => setPromptState(card, prompt, profile, false));
   button.addEventListener('click', () => runProfileAction(profile));
 
   card.append(button, createManagementActions(profile));
@@ -256,6 +253,11 @@ function renderProfiles({ focusFirst = false } = {}) {
   if (focusFirst) elements.profilesGrid.querySelector('.profile-card-target')?.focus();
 }
 
+function renderCurrentSessionEmail() {
+  if (!elements.currentSessionEmail) return;
+  elements.currentSessionEmail.textContent = currentSessionEmail ? `(${currentSessionEmail})` : '';
+}
+
 async function refreshProfiles({ showOverlay = false, focusFirst = false } = {}) {
   if (refreshInFlight) return;
   refreshInFlight = true;
@@ -268,7 +270,9 @@ async function refreshProfiles({ showOverlay = false, focusFirst = false } = {})
     ]);
     if (!statusResult.success) throw new Error(statusResult.error || 'Unable to load profiles');
     currentProfiles = statusResult.profiles || [];
+    currentSessionEmail = statusResult.currentSessionEmail || '';
     profileInstances = instanceResult.success ? (instanceResult.instances || {}) : {};
+    renderCurrentSessionEmail();
     renderProfiles({ focusFirst });
     announce('Profile usage refreshed');
   } catch (error) {
@@ -401,17 +405,22 @@ function renderWorkspaceOptions() {
   if (!workspaceModalState) return;
 
   for (const workspace of workspaceModalState.options) {
+    const selectWorkspace = async (shouldAutoApply) => {
+      if (!workspaceModalState) return;
+      workspaceModalState.selectedPath = workspace.path;
+      elements.workspaceCustomPath.value = workspace.path;
+      renderWorkspaceOptions();
+      if (shouldAutoApply) {
+        await saveWorkspaceSelection();
+      }
+    };
     const option = createElement('label', 'workspace-option');
     const radio = createElement('input');
     radio.type = 'radio';
     radio.name = 'workspace-option';
     radio.value = workspace.path;
     radio.checked = workspace.path === workspaceModalState.selectedPath;
-    radio.addEventListener('change', () => {
-      workspaceModalState.selectedPath = workspace.path;
-      elements.workspaceCustomPath.value = workspace.path;
-      renderWorkspaceOptions();
-    });
+    radio.addEventListener('change', () => selectWorkspace(workspace.kind === 'default' || workspace.kind === 'suggested'));
 
     const body = createElement('span', 'workspace-option-body');
     body.append(
@@ -419,6 +428,10 @@ function renderWorkspaceOptions() {
       createElement('span', 'workspace-option-kind', workspace.kind),
       createElement('span', 'workspace-option-path', workspace.path),
     );
+    body.addEventListener('click', (event) => {
+      event.preventDefault();
+      void selectWorkspace(workspace.kind === 'default' || workspace.kind === 'suggested');
+    });
     option.append(radio, body);
     elements.workspaceOptions.append(option);
   }
