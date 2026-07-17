@@ -6,6 +6,7 @@ const { CodexProfilesCli } = require('./lib/codex-profiles-cli');
 const { ProfileInstanceManager } = require('./lib/profile-instances');
 
 let mainWindow;
+const TEMP_PROFILE_LABEL = '_codex-profiles-gui-temp';
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -61,7 +62,31 @@ function registerIpcHandlers(cli, instances) {
 
   ipcMain.handle('get-profile-status', async () => {
     try {
-      return success(await cli.statusAll());
+      let currentSessionEmail = '';
+      try {
+        await cli.save({ label: TEMP_PROFILE_LABEL });
+        const currentStatus = await cli.status({ label: TEMP_PROFILE_LABEL });
+        currentSessionEmail = typeof currentStatus.email === 'string' ? currentStatus.email : '';
+      } catch {
+        currentSessionEmail = '';
+      }
+
+      const status = await cli.statusAll();
+      const visibleProfiles = [];
+      for (const profile of status.profiles || []) {
+        if (profile && profile.label === TEMP_PROFILE_LABEL) continue;
+        const workspaceSelection = await instances.getWorkspaceSelection({
+          id: profile.id,
+          label: profile.label || '',
+        });
+        visibleProfiles.push({
+          ...profile,
+          workspacePath: workspaceSelection.workspacePath,
+          workspaceButtonTooltip: workspaceSelection.workspaceButtonTooltip,
+          isDefaultWorkspace: workspaceSelection.isDefaultWorkspace,
+        });
+      }
+      return success({ profiles: visibleProfiles, currentSessionEmail });
     } catch (error) {
       return failure(error);
     }

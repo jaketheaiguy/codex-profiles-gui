@@ -51,6 +51,25 @@ test('status returns the usage payload for every profile', async () => {
   assert.equal(result.profiles[0].usage.buckets[0].five_hour.left_percent, 71);
 });
 
+test('status can target a specific saved profile', async () => {
+  const cli = new CodexProfilesCli({
+    run: async (args) => {
+      assert.deepEqual(args, ['status', '--label', 'claw', '--json']);
+      return {
+        stdout: JSON.stringify({
+          id: 'clawzoidbot@gmail.com-plus',
+          label: 'claw',
+          email: 'clawzoidbot@gmail.com',
+        }),
+      };
+    },
+  });
+
+  const result = await cli.status({ label: 'claw' });
+
+  assert.equal(result.email, 'clawzoidbot@gmail.com');
+});
+
 test('passes profile labels as process arguments instead of shell text', async () => {
   let receivedArgs;
   const cli = new CodexProfilesCli({

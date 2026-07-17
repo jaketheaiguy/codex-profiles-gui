@@ -52,7 +52,7 @@ test('launch creates isolated Codex and browser homes and persists the tracked P
   assert.equal(registry.instances['work-plus'].label, 'Work');
   assert.equal(registry.instances['work-plus'].browserData, launched.browserData);
   assert.equal(registry.instances['work-plus'].workspacePath, launched.workspacePath);
-  assert.equal(launched.workspacePath, path.join(fixture.userData, 'profile-workspaces', path.basename(launched.workspacePath)));
+  assert.equal(launched.workspacePath, fixture.codexHome);
 });
 
 test('reports only live tracked profile instances', async (t) => {
@@ -151,11 +151,36 @@ test('workspace options include current, suggested, saved, and tracked workspace
   const options = await manager.getWorkspaceOptions({ id: 'work-plus', label: 'Work' });
 
   assert.equal(options.selectedWorkspacePath, savedWorkspace);
-  assert.equal(options.suggestedWorkspacePath, manager.getSuggestedWorkspacePath('work-plus'));
-  assert.ok(options.workspaces.some((workspace) => workspace.path === fixture.codexHome && workspace.kind === 'current'));
+  assert.equal(options.suggestedWorkspacePath, manager.getSuggestedWorkspacePath('work-plus', 'Work'));
+  assert.ok(options.workspaces.some((workspace) => workspace.path === fixture.codexHome && workspace.kind === 'default'));
   assert.ok(options.workspaces.some((workspace) => workspace.path === savedWorkspace && workspace.kind === 'saved'));
   assert.ok(options.workspaces.some((workspace) => workspace.path === trackedWorkspace && workspace.kind === 'tracked'));
   assert.ok(options.workspaces.some((workspace) => workspace.path === options.suggestedWorkspacePath && workspace.kind === 'suggested'));
+});
+
+test('profiles use the default workspace unless a saved workspace is selected', async (t) => {
+  const fixture = await makeFixture();
+  t.after(() => fs.rm(fixture.root, { recursive: true, force: true }));
+  const manager = new ProfileInstanceManager({
+    userDataPath: fixture.userData,
+    codexHomePath: fixture.codexHome,
+  });
+
+  const defaultSelection = await manager.getWorkspaceSelection({ id: 'work-plus', label: 'Work Plus' });
+
+  assert.equal(defaultSelection.workspacePath, fixture.codexHome);
+  assert.equal(defaultSelection.workspaceButtonTooltip, 'Default Workspace');
+  assert.equal(defaultSelection.isDefaultWorkspace, true);
+
+  const customWorkspace = path.join(fixture.root, 'custom-workspace');
+  await fs.mkdir(customWorkspace, { recursive: true });
+  await manager.setWorkspace({ id: 'work-plus', label: 'Work Plus' }, customWorkspace);
+
+  const customSelection = await manager.getWorkspaceSelection({ id: 'work-plus', label: 'Work Plus' });
+
+  assert.equal(customSelection.workspacePath, customWorkspace);
+  assert.equal(customSelection.workspaceButtonTooltip, customWorkspace);
+  assert.equal(customSelection.isDefaultWorkspace, false);
 });
 
 test('kills only the tracked profile instance and removes it from the registry', async (t) => {
