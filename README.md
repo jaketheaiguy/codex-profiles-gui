@@ -11,6 +11,8 @@ A Windows desktop manager for saved Codex authentication profiles. The app uses 
   - **Switch Profile**: switches credentials without restarting Codex.
   - **Launch Instance**: starts a separate Codex Desktop process with isolated browser data and a hybrid per-profile Codex home.
 - **Per-profile workspace selection**: Each saved profile can target the current Codex workspace, a suggested isolated workspace, another tracked workspace, or a folder chosen from the filesystem.
+- **Default workspace behavior**: Every profile launches against the main Codex workspace unless you explicitly pick another workspace.
+- **Current-session email display**: The app keeps a hidden `_codex-profiles-gui-temp` saved profile refreshed in the background so it can show the currently active account email next to the save-current form.
 - **Tracked instances**: Records the root PID, workspace path, and profile ID for instances launched by this app. Running cards can kill and replace their own tracked process tree after confirmation. Stale PIDs are removed automatically.
 - **Keyboard-accessible cards**: Profile cards are native buttons with focus-specific instructions, usage progress semantics, and a workspace modal for per-profile launch settings.
 
@@ -43,7 +45,7 @@ For each launched profile, the manager creates a directory under its Electron us
 - a separate Chromium `--user-data-dir`; and
 - an entry in `instances.json` containing the profile ID, label, workspace path, root PID, and launch timestamp.
 
-The default suggested workspace is a per-profile isolated workspace under the app's own data directory. You can also point multiple saved profiles at the same workspace so projects and chats are shared while the launched auth stays profile-specific.
+The default workspace is your main Codex workspace. The suggested workspace remains available as a per-profile isolated workspace under the app's own data directory, using the saved profile label for its folder name. You can also point multiple saved profiles at the same workspace so projects and chats are shared while the launched auth stays profile-specific.
 
 The app does not claim arbitrary Codex windows it did not launch. It only reports and restarts process trees recorded in its own registry.
 
