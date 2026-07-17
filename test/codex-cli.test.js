@@ -1,0 +1,77 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const test = require('node:test');
+
+const {
+  CodexProfilesCli,
+  resolveLocalCliExecutable,
+} = require('../lib/codex-profiles-cli');
+
+test('resolves the codex-profiles executable from this project', () => {
+  const executable = resolveLocalCliExecutable();
+
+  assert.match(executable, /node_modules[\\/]codex-profiles-/);
+  assert.equal(path.isAbsolute(executable), true);
+});
+
+test('runs the locally installed CLI without a global npm bin on PATH', async () => {
+  const cli = new CodexProfilesCli({
+    env: { ...process.env, PATH: 'C:\\Windows\\System32' },
+  });
+
+  const result = await cli.version();
+
+  assert.equal(result.version, '0.3.0');
+});
+
+test('status returns the usage payload for every profile', async () => {
+  const cli = new CodexProfilesCli({
+    run: async (args) => {
+      assert.deepEqual(args, ['status', '--all', '--json']);
+      return {
+        stdout: JSON.stringify({
+          profiles: [{
+            id: 'work-plus',
+            usage: {
+              state: 'ok',
+              buckets: [{
+                id: 'codex',
+                five_hour: { left_percent: 71, reset_at: 1784820495 },
+                weekly: null,
+              }],
+            },
+          }],
+        }),
+      };
+    },
+  });
+
+  const result = await cli.statusAll();
+
+  assert.equal(result.profiles[0].usage.buckets[0].five_hour.left_percent, 71);
+});
+
+test('passes profile labels as process arguments instead of shell text', async () => {
+  let receivedArgs;
+  const cli = new CodexProfilesCli({
+    run: async (args) => {
+      receivedArgs = args;
+      return { stdout: '' };
+    },
+  });
+
+  await cli.load({ label: 'work & taskkill /F /IM Codex.exe' });
+
+  assert.deepEqual(receivedArgs, [
+    'load',
+    '--label',
+    'work & taskkill /F /IM Codex.exe',
+  ]);
+});
+
+test('rejects invalid profile selectors at the IPC boundary', async () => {
+  const cli = new CodexProfilesCli({ run: async () => ({ stdout: '' }) });
+
+  await assert.rejects(() => cli.load({ label: '' }), /label or id/i);
+  await assert.rejects(() => cli.load({ id: '../auth.json' }), /invalid profile id/i);
+});

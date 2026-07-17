@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+  <title>Codex Profile Manager</title>
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div>
+        <h1>Codex Profiles</h1>
+        <p class="subtitle">Account usage and desktop sessions</p>
+      </div>
+      <div class="header-tools">
+        <label class="toolbar-select" for="action-select">
+          <span class="toolbar-select-label">Action</span>
+          <select id="action-select" aria-label="Action">
+            <option value="switch-restart">Switch Profile + Restart</option>
+            <option value="switch">Switch Profile</option>
+            <option value="launch">Launch Instance</option>
+          </select>
+        </label>
+        <div class="header-status" aria-live="polite">
+          <span class="status-indicator" id="cli-status-indicator"></span>
+          <span class="status-text" id="cli-status-text">Checking local CLI…</span>
+        </div>
+        <button id="btn-refresh" class="icon-button" type="button" aria-label="Refresh profiles and usage" title="Refresh profiles and usage">↻</button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <section id="profiles-view" class="profiles-view" aria-label="Saved profiles">
+        <div id="active-profile-section" class="active-profile-section">
+          <p class="section-label">Active profile</p>
+          <div id="active-profile-container"></div>
+        </div>
+
+        <div class="profiles-list-section">
+          <p id="profiles-list-label" class="section-label">Switch profile</p>
+          <div class="scrollable-profiles-container">
+            <div id="profiles-grid" class="profiles-grid" aria-labelledby="profiles-list-label"></div>
+          </div>
+        </div>
+
+        <div id="save-new-profile-panel" class="save-panel">
+          <label for="new-profile-label">Save Current Session</label>
+          <div class="panel-inner">
+            <input type="text" id="new-profile-label" maxlength="512" placeholder="New profile label" autocomplete="off">
+            <button id="btn-save-new-profile" class="btn btn-primary" type="button">Save</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="loading-overlay" class="overlay hidden" role="status" aria-live="polite">
+    <div class="overlay-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <h2 id="loading-title">Processing</h2>
+      <p id="loading-message">Please wait…</p>
+    </div>
+  </div>
+
+  <div id="announcer" class="visually-hidden" aria-live="polite"></div>
+
+  <dialog id="workspace-modal" class="workspace-modal" aria-labelledby="workspace-modal-title">
+    <form method="dialog" class="workspace-modal-card">
+      <div class="workspace-modal-header">
+        <div>
+          <p class="dialog-label">Workspace</p>
+          <h2 id="workspace-modal-title">Set Workspace</h2>
+          <p id="workspace-modal-subtitle" class="workspace-modal-subtitle">Choose which Codex workspace this profile should use for launched instances.</p>
+        </div>
+        <button id="btn-close-workspace-modal" class="icon-button dialog-close-button" type="button" aria-label="Close workspace dialog">×</button>
+      </div>
+
+      <div id="workspace-options" class="workspace-options" role="radiogroup" aria-label="Workspace options"></div>
+
+      <div class="workspace-custom-panel">
+        <p class="dialog-label">Custom Folder</p>
+        <div class="panel-inner">
+          <input type="text" id="workspace-custom-path" readonly placeholder="Choose a workspace folder">
+          <button id="btn-browse-workspace" class="btn btn-action" type="button">Browse</button>
+        </div>
+      </div>
+
+      <div class="workspace-modal-actions">
+        <button id="btn-cancel-workspace" class="btn btn-action" type="button">Cancel</button>
+        <button id="btn-save-workspace" class="btn btn-primary" type="button">Set Workspace</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="profile-ui.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>
