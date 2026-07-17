@@ -295,6 +295,8 @@ h1 {
   width: 100%;
   padding: 0;
   border: 0;
+  overflow: hidden;
+  border-radius: calc(var(--radius) - var(--card-border-width)) calc(var(--radius) - var(--card-border-width)) 0 0;
   color: inherit;
   background: transparent;
   text-align: left;

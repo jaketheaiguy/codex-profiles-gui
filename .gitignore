@@ -4,3 +4,6 @@ node_modules/
 .fresh-install-verification/
 .electron-pack-inspect/
 .assets/
+shortcuts/windows/
+shortcuts/macos/
+shortcuts/linux/

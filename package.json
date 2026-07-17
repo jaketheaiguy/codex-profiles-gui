@@ -6,6 +6,7 @@
   "scripts": {
     "postinstall": "install-electron && node src/scripts/create-shortcut.js",
     "create-shortcut": "node src/scripts/create-shortcut.js",
+    "install-shortcut": "node src/scripts/create-shortcut.js --install",
     "start": "electron .",
     "test": "node --test"
   },

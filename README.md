@@ -36,15 +36,25 @@ The `start` script automatically uses `node_modules/.bin/electron`; neither Elec
 
 ### App shortcut
 
-`npm install` automatically generates a launcher for the current installation path after Electron is installed. Generate or refresh it manually with:
+`npm install` automatically generates a portable launcher for the current installation path under `shortcuts/`. Generate or refresh it manually with:
 
 ```powershell
 npm run create-shortcut
 ```
 
-- On Windows, this creates a Start Menu shortcut named **Codex Profiles**, using `shortcut/icon.ico`. You can pin it to the taskbar or Start menu.
-- On macOS, this creates `Codex Profiles.command` on the Desktop (or in the home directory if no Desktop directory exists).
-- On Linux, this creates an application-menu `.desktop` entry under `~/.local/share/applications` (or `$XDG_DATA_HOME/applications`).
+- Windows: `shortcuts/windows/Codex Profiles.lnk`
+- macOS: `shortcuts/macos/Codex Profiles.command`
+- Linux: `shortcuts/linux/codex-profiles-gui.desktop`
+
+These generated launcher folders are intentionally Git-ignored. Drag or copy the appropriate launcher wherever you prefer: on Windows, use the `.lnk` from Explorer and pin it to Start or the taskbar; on macOS, place the `.command` file on the Desktop and open it from Finder; on Linux, copy the `.desktop` file to the Desktop or make it trusted/executable in the file manager.
+
+To explicitly integrate the launcher with the operating system instead of keeping it only in `shortcuts/`, run:
+
+```powershell
+npm run install-shortcut
+```
+
+That command copies the generated Windows shortcut to the Start Menu, the macOS launcher to the Desktop, or the Linux desktop entry to the application menu. It is never run automatically.
 
 Run the automated checks with:
 
@@ -74,7 +84,8 @@ src/profile-ui.js          Tested UI formatting and action helpers
 src/renderer.js            Usage polling, card rendering, and interactions
 src/index.html / index.css Accessible desktop UI
 src/scripts/               Cross-platform shortcut generator
-shortcut/                  Checked-in Windows shortcut assets and PowerShell wrapper
+shortcuts/assets/          Checked-in icon and PowerShell shortcut wrapper
+shortcuts/<platform>/      Git-ignored generated launchers
 test/                      Node test suite
 ```
 
