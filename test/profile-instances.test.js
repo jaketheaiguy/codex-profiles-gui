@@ -86,6 +86,25 @@ test('reports only live tracked profile instances', async (t) => {
   });
 });
 
+test('removes a tracked instance when its visible Codex window has closed', async (t) => {
+  const fixture = await makeFixture();
+  t.after(() => fs.rm(fixture.root, { recursive: true, force: true }));
+  await fs.mkdir(fixture.userData, { recursive: true });
+  await fs.writeFile(path.join(fixture.userData, 'instances.json'), JSON.stringify({
+    instances: {
+      'work-plus': { pid: 4242, label: 'Work', browserData: 'C:\\tracked-window', executable: 'C:\\Codex.exe' },
+    },
+  }));
+  const manager = new ProfileInstanceManager({
+    userDataPath: fixture.userData,
+    codexHomePath: fixture.codexHome,
+    isProcessRunning: async () => false,
+  });
+
+  assert.deepEqual(await manager.getStatuses(), {});
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(fixture.userData, 'instances.json'), 'utf8')).instances, {});
+});
+
 test('launch uses the configured shared workspace while keeping per-profile auth isolated', async (t) => {
   const fixture = await makeFixture();
   t.after(() => fs.rm(fixture.root, { recursive: true, force: true }));

@@ -66,14 +66,15 @@ async function defaultIsProcessRunning(pid, instance) {
         '-NoProfile',
         '-NonInteractive',
         '-Command',
-        `$process = Get-CimInstance Win32_Process -Filter "ProcessId = ${pid}"; if ($null -eq $process) { exit 3 }; $process | Select-Object ProcessId,ExecutablePath,CommandLine | ConvertTo-Json -Compress`,
+        `$process = Get-CimInstance Win32_Process -Filter "ProcessId = ${pid}"; if ($null -eq $process) { exit 3 }; $window = Get-Process -Id $process.ProcessId -ErrorAction Stop; [pscustomobject]@{ ProcessId = $process.ProcessId; ExecutablePath = $process.ExecutablePath; CommandLine = $process.CommandLine; MainWindowHandle = [int64]$window.MainWindowHandle } | ConvertTo-Json -Compress`,
       ]);
       const runningProcess = JSON.parse(processJson);
       const executableMatches = typeof runningProcess.ExecutablePath === 'string'
         && runningProcess.ExecutablePath.toLowerCase() === instance.executable.toLowerCase();
       const commandMatches = typeof runningProcess.CommandLine === 'string'
         && runningProcess.CommandLine.toLowerCase().includes(instance.browserData.toLowerCase());
-      return executableMatches && commandMatches;
+      const hasVisibleWindow = Number(runningProcess.MainWindowHandle) > 0;
+      return executableMatches && commandMatches && hasVisibleWindow;
     } catch {
       return false;
     }
