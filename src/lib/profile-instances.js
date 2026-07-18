@@ -23,6 +23,35 @@ function execFileText(executable, args) {
   });
 }
 
+async function killProcessesByCommandLinePattern(pattern) {
+  if (process.platform !== 'win32') return;
+  const escapedPattern = pattern.replace(/'/g, "''");
+  try {
+    await execFileText('powershell.exe', [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      `Get-CimInstance Win32_Process -Filter "Name = 'ChatGPT.exe'" | Where-Object { $_.CommandLine -like '*${escapedPattern}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`,
+    ]);
+  } catch (error) {
+    // Ignore errors
+  }
+}
+
+async function killDefaultProcesses() {
+  if (process.platform !== 'win32') return;
+  try {
+    await execFileText('powershell.exe', [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      `Get-CimInstance Win32_Process -Filter "Name = 'ChatGPT.exe'" | Where-Object { $_.CommandLine -notlike '*profile-instances*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`,
+    ]);
+  } catch (error) {
+    // Ignore errors
+  }
+}
+
 async function resolveCodexAppExecutable() {
   if (process.platform !== 'win32') {
     throw new Error('Launching isolated Codex Desktop instances is currently supported on Windows only');
@@ -421,21 +450,56 @@ class ProfileInstanceManager {
     return { codexHome, browserData, workspacePath };
   }
 
+  async killConflictingProcesses(profileId, workspacePath) {
+    const key = profileKey(profileId);
+    const browserData = path.join(this.instancesPath, key, 'browser-data');
+    
+    // 1. Kill any processes for the current profile matching its browserData path
+    await killProcessesByCommandLinePattern(browserData);
+
+    // 2. Kill other profiles sharing the same workspace
+    const settings = await this.readWorkspaceSettings();
+    for (const [otherProfileId, config] of Object.entries(settings.profiles || {})) {
+      if (config && config.workspacePath === workspacePath) {
+        const otherKey = profileKey(otherProfileId);
+        const otherBrowserData = path.join(this.instancesPath, otherKey, 'browser-data');
+        await killProcessesByCommandLinePattern(otherBrowserData);
+      }
+    }
+
+    // 3. If the workspace path is the default workspace path, kill default ChatGPT processes
+    if (workspacePath === this.codexHomePath) {
+      await killDefaultProcesses();
+    }
+  }
+
   async kill(rawProfile) {
     const profile = validateProfile(rawProfile);
     return this.withRegistryLock(async () => {
       const registry = await this.readRegistry();
       const existing = registry.instances[profile.id];
-      if (!existing) return { success: true, killed: false };
-      if (await this.isProcessRunning(existing.pid, existing)) {
-        await this.killProcessTree(existing.pid);
+      
+      const key = profileKey(profile.id);
+      const browserData = path.join(this.instancesPath, key, 'browser-data');
+      
+      // Proactively clean up any matching process instances
+      await killProcessesByCommandLinePattern(browserData);
+
+      if (existing) {
+        if (await this.isProcessRunning(existing.pid, existing)) {
+          try {
+            await this.killProcessTree(existing.pid);
+          } catch (error) {
+            // Ignore error
+          }
+        }
+        delete registry.instances[profile.id];
+        await this.writeRegistry(registry);
       }
-      delete registry.instances[profile.id];
-      await this.writeRegistry(registry);
       return {
         success: true,
-        killed: true,
-        pid: existing.pid,
+        killed: existing ? true : false,
+        pid: existing ? existing.pid : null,
       };
     });
   }
@@ -448,6 +512,10 @@ class ProfileInstanceManager {
     return this.withRegistryLock(async () => {
       const registry = await this.readRegistry();
       const existing = registry.instances[profile.id];
+      const workspacePath = await this.getWorkspacePath(profile.id);
+      const key = profileKey(profile.id);
+      const browserData = path.join(this.instancesPath, key, 'browser-data');
+
       if (existing && await this.isProcessRunning(existing.pid, existing)) {
         if (!restartExisting) {
           const error = new Error('A tracked Codex instance is already running for this profile');
@@ -455,15 +523,45 @@ class ProfileInstanceManager {
           error.pid = existing.pid;
           throw error;
         }
-        await this.killProcessTree(existing.pid);
+        try {
+          await this.killProcessTree(existing.pid);
+        } catch (error) {
+          // Ignore error
+        }
+        await killProcessesByCommandLinePattern(browserData);
+      } else {
+        // Even if not tracked/detected as running, clean up any residual processes
+        await killProcessesByCommandLinePattern(browserData);
       }
 
-      const workspacePath = await this.getWorkspacePath(profile.id);
-      const { codexHome, browserData } = await this.prepareIsolatedHome(profile.id, workspacePath);
+      let prepared = false;
+      let attempts = 0;
+      let codexHome, finalBrowserData;
+      while (!prepared && attempts < 2) {
+        try {
+          const prep = await this.prepareIsolatedHome(profile.id, workspacePath);
+          codexHome = prep.codexHome;
+          finalBrowserData = prep.browserData;
+          prepared = true;
+        } catch (error) {
+          attempts++;
+          const isLockError = error.code === 'EBUSY' || error.code === 'EPERM' || 
+                              String(error.message).toLowerCase().includes('busy') || 
+                              String(error.message).toLowerCase().includes('locked');
+          if (attempts < 2 && isLockError) {
+            // Kill conflicting processes and wait briefly before retrying
+            await this.killConflictingProcesses(profile.id, workspacePath);
+            await new Promise((resolve) => setTimeout(resolve, 800));
+            continue;
+          }
+          throw error;
+        }
+      }
+
       const executable = await this.resolveAppExecutable();
       const processResult = await this.spawnProcess({
         executable,
-        args: [`--user-data-dir=${browserData}`],
+        args: [`--user-data-dir=${finalBrowserData}`],
         env: { ...process.env, CODEX_HOME: codexHome },
       });
       if (!processResult || !Number.isInteger(processResult.pid) || processResult.pid <= 0) {
@@ -474,7 +572,7 @@ class ProfileInstanceManager {
         pid: processResult.pid,
         label: profile.label,
         executable,
-        browserData,
+        browserData: finalBrowserData,
         workspacePath,
         launchedAt: new Date().toISOString(),
       };
@@ -484,7 +582,7 @@ class ProfileInstanceManager {
         pid: processResult.pid,
         profileId: profile.id,
         codexHome,
-        browserData,
+        browserData: finalBrowserData,
         workspacePath,
       };
     });

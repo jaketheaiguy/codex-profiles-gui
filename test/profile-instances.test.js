@@ -323,3 +323,42 @@ test('serializes stale PID cleanup with a concurrent instance launch', async (t)
   assert.equal(registry.instances['work-plus'].pid, 500);
   assert.equal(registry.instances['old-plus'], undefined);
 });
+
+test('launch retries preparation on EBUSY by invoking killConflictingProcesses', async (t) => {
+  const fixture = await makeFixture();
+  t.after(() => fs.rm(fixture.root, { recursive: true, force: true }));
+
+  let prepareCalls = 0;
+  let killedConflicts = false;
+
+  class TestInstanceManager extends ProfileInstanceManager {
+    async prepareIsolatedHome(profileId, workspacePath) {
+      prepareCalls++;
+      if (prepareCalls === 1) {
+        const error = new Error('resource busy or locked');
+        error.code = 'EBUSY';
+        throw error;
+      }
+      return super.prepareIsolatedHome(profileId, workspacePath);
+    }
+
+    async killConflictingProcesses(profileId, workspacePath) {
+      killedConflicts = true;
+    }
+  }
+
+  const manager = new TestInstanceManager({
+    userDataPath: fixture.userData,
+    codexHomePath: fixture.codexHome,
+    resolveAppExecutable: async () => 'C:\\Program Files\\OpenAI\\ChatGPT.exe',
+    spawnProcess: async () => ({ pid: 500 }),
+    isProcessRunning: async () => false,
+  });
+
+  const launched = await manager.launch({ id: 'work-plus', label: 'Work' });
+
+  assert.equal(prepareCalls, 2);
+  assert.equal(killedConflicts, true);
+  assert.equal(launched.pid, 500);
+});
+
