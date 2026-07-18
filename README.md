@@ -4,7 +4,7 @@ Codex and ChatGPT do not make it easy to keep more than one signed-in profile ar
 
 ![Codex Profiles launch-instance view](docs/images/launch-instance.png)
 
-This app is a desktop UI on top of the existing [`codex-profiles`](https://www.npmjs.com/package/codex-profiles) npm package. It keeps the CLI local to the project—no global install needed.
+This app is a desktop UI on top of the existing [`codex-profiles`](https://www.npmjs.com/package/codex-profiles) npm package ([midhunmonachan/codex-profiles](https://github.com/midhunmonachan/codex-profiles)). It keeps the CLI local to the project—no global install needed.
 
 ## What it does
 
