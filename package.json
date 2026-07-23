@@ -4,25 +4,42 @@
   "description": "Desktop GUI wrapper for codex-profiles",
   "main": "src/main.js",
   "scripts": {
-    "postinstall": "install-electron && node src/scripts/create-shortcut.js",
-    "create-shortcut": "node src/scripts/create-shortcut.js",
-    "install-shortcut": "node src/scripts/create-shortcut.js --install",
     "start": "electron .",
-    "test": "node --test"
+    "build": "electron-builder --windows",
+    "build:all": "electron-builder --win --linux"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
-  "engines": {
-    "node": ">=22.12.0"
-  },
+  "license": "MIT",
   "devDependencies": {
-    "electron": "43.1.1"
+    "electron": "^34.0.0",
+    "electron-builder": "^25.1.8"
   },
   "dependencies": {
     "codex-profiles": "0.3.0"
   },
-  "allowScripts": {
-    "electron@43.1.1": true
+  "build": {
+    "appId": "com.codex.profiles-gui",
+    "productName": "Codex Profile Manager",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "icon": "icon/icon.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ]
+    }
   }
 }
