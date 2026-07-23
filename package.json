@@ -2,11 +2,13 @@
   "name": "codex-profiles-gui",
   "version": "1.0.0",
   "description": "Desktop GUI wrapper for codex-profiles",
+  "homepage": "https://github.com/jaketheaiguy/codex-profiles-gui",
+  "author": "Jake <jake@example.com>",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder --windows",
-    "build:all": "electron-builder --win --linux"
+    "build:win": "electron-builder --win",
+    "build:linux": "electron-builder --linux"
   },
   "keywords": [],
   "author": "",
@@ -36,6 +38,7 @@
       "allowToChangeInstallationDirectory": true
     },
     "linux": {
+      "maintainer": "Jake <jake@example.com>",
       "target": [
         "AppImage",
         "deb"
