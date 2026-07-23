@@ -1,6 +1,6 @@
 # Codex Profile Manager
 
-A sleek, premium desktop GUI utility for managing and switching between multiple ChatGPT Desktop authorization profiles on Windows. This application wraps the `codex-profiles` CLI tool to orchestrate session state swaps, display remaining token limits, and automate process control for running instances in a beautiful glassmorphic dark-theme design.
+A simple desktop GUI utility for managing and switching between multiple ChatGPT Desktop authorization profiles on Windows. This application wraps the `codex-profiles` CLI tool to orchestrate session state swaps, and display remaining token limits.
 
 <img src="docs/images/launch-instance.png" width="75%">
 
@@ -12,9 +12,8 @@ A sleek, premium desktop GUI utility for managing and switching between multiple
 2. **Instant Profile Switching**: One-click switching of active credentials without requiring a fresh authentication flow.
 3. **Process Orchestration**:
    - **Switch Profile + Restart**: Swaps credentials, terminates the active ChatGPT Desktop client, and re-launches it automatically.
-   - **Launch Instance**: Manages and launches multiple distinct instances of ChatGPT Desktop running separate profiles with isolated or shared workspaces.
-4. **Auto-Update & CLI Checkers**: Automatically checks if the CLI tool is installed globally and prompts you if updates are available.
-5. **Always-On Save Panel**: A persistent input area at the bottom to quickly save the current authentication state as a new profile label.
+   - **Launch Instance**: *(beta)* Manages and launches multiple distinct instances of ChatGPT Desktop running separate profiles with isolated or shared workspaces.
+4. **Save Panel**: A persistent input area at the bottom to quickly save the current authentication state as a new profile label.
 
 ---
 
