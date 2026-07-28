@@ -20,9 +20,20 @@
   "dependencies": {
     "codex-profiles": "0.3.0"
   },
+  "optionalDependencies": {
+    "codex-profiles-darwin-arm64": "0.3.0",
+    "codex-profiles-darwin-x64": "0.3.0",
+    "codex-profiles-linux-arm64": "0.3.0",
+    "codex-profiles-linux-x64": "0.3.0",
+    "codex-profiles-win32-x64": "0.3.0"
+  },
   "build": {
-    "appId": "com.codex.profiles-gui",
     "productName": "Codex Profile Manager",
+    "executableName": "Codex Profile Manager",
+    "appId": "com.codex.profiles-gui",
+    "asarUnpack": [
+      "**/node_modules/codex-profiles-*/**/*"
+    ],
     "directories": {
       "output": "dist"
     },

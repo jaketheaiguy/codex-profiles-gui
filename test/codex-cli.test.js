@@ -14,6 +14,20 @@ test('resolves the codex-profiles executable from this project', () => {
   assert.equal(path.isAbsolute(executable), true);
 });
 
+test('resolves to app.asar.unpacked when resolved within app.asar archive', () => {
+  const mockResolve = () => 'C:\\Program Files\\Codex Profile Manager\\resources\\app.asar\\node_modules\\codex-profiles-win32-x64\\package.json';
+  const executable = resolveLocalCliExecutable({
+    platform: 'win32',
+    arch: 'x64',
+    resolve: mockResolve,
+  });
+
+  assert.equal(
+    executable,
+    'C:\\Program Files\\Codex Profile Manager\\resources\\app.asar.unpacked\\node_modules\\codex-profiles-win32-x64\\bin\\codex-profiles.exe'
+  );
+});
+
 test('runs the locally installed CLI without a global npm bin on PATH', async () => {
   const cli = new CodexProfilesCli({
     env: { ...process.env, PATH: 'C:\\Windows\\System32' },

@@ -203,16 +203,24 @@ function registerIpcHandlers(cli, instances, preferences) {
 }
 
 app.whenReady().then(() => {
-  const cli = new CodexProfilesCli();
-  const userDataPath = app.getPath('userData');
-  const instances = new ProfileInstanceManager({ userDataPath });
-  const preferences = new UserPreferences({ userDataPath });
-  registerIpcHandlers(cli, instances, preferences);
-  createWindow();
+  try {
+    const cli = new CodexProfilesCli();
+    const userDataPath = app.getPath('userData');
+    const instances = new ProfileInstanceManager({ userDataPath });
+    const preferences = new UserPreferences({ userDataPath });
+    registerIpcHandlers(cli, instances, preferences);
+    createWindow();
+  } catch (error) {
+    dialog.showErrorBox('Codex Profile Manager Error', error.stack || error.message);
+    app.quit();
+  }
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
+}).catch((error) => {
+  dialog.showErrorBox('Codex Profile Manager Error', error.stack || error.message);
+  app.quit();
 });
 
 app.on('window-all-closed', () => {

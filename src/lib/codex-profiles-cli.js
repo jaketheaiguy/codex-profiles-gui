@@ -1,4 +1,5 @@
 const { execFile } = require('node:child_process');
+const fs = require('node:fs');
 const path = require('node:path');
 
 function resolveLocalCliExecutable({
@@ -6,10 +7,68 @@ function resolveLocalCliExecutable({
   arch = process.arch,
   resolve = require.resolve,
 } = {}) {
-  const packageName = `codex-profiles-${platform}-${arch}`;
-  const packageJsonPath = resolve(`${packageName}/package.json`);
-  const executableName = platform === 'win32' ? 'codex-profiles.exe' : 'codex-profiles';
-  return path.join(path.dirname(packageJsonPath), 'bin', executableName);
+  const candidatePlatforms = [
+    `${platform}-${arch}`,
+    'win32-x64',
+    'linux-x64',
+    'darwin-arm64',
+    'darwin-x64',
+    'linux-arm64',
+  ];
+
+  let packageJsonPath;
+  for (const plat of candidatePlatforms) {
+    const candidateNames = [
+      `codex-profiles-${plat}/package.json`,
+      `codex-profiles/node_modules/codex-profiles-${plat}/package.json`,
+    ];
+    for (const name of candidateNames) {
+      try {
+        packageJsonPath = resolve(name);
+        if (packageJsonPath) break;
+      } catch {
+        // Continue to next candidate
+      }
+    }
+    if (packageJsonPath) break;
+  }
+
+  if (!packageJsonPath) {
+    const isWin = platform === 'win32';
+    const exeName = isWin ? 'codex-profiles.exe' : 'codex-profiles';
+    const rootDir = path.resolve(__dirname, '..', '..');
+
+    const candidatePaths = [
+      path.join(rootDir, 'node_modules', 'codex-profiles', 'node_modules', `codex-profiles-${platform}-${arch}`, 'bin', exeName),
+      path.join(rootDir, 'node_modules', `codex-profiles-${platform}-${arch}`, 'bin', exeName),
+    ];
+
+    if (process.resourcesPath) {
+      candidatePaths.unshift(
+        path.join(process.resourcesPath, 'app.asar.unpacked', 'node_modules', 'codex-profiles', 'node_modules', `codex-profiles-${platform}-${arch}`, 'bin', exeName),
+        path.join(process.resourcesPath, 'app.asar.unpacked', 'node_modules', `codex-profiles-${platform}-${arch}`, 'bin', exeName)
+      );
+    }
+
+    for (const candidatePath of candidatePaths) {
+      const targetPath = candidatePath.includes('app.asar') ? candidatePath.replace('app.asar', 'app.asar.unpacked') : candidatePath;
+      if (fs.existsSync(targetPath)) {
+        return targetPath;
+      }
+    }
+
+    throw new Error(`Could not resolve codex-profiles binary package for platform ${platform}-${arch}`);
+  }
+
+  const isWin = platform === 'win32' || packageJsonPath.includes('win32');
+  const executableName = isWin ? 'codex-profiles.exe' : 'codex-profiles';
+  let executablePath = path.join(path.dirname(packageJsonPath), 'bin', executableName);
+
+  if (executablePath.includes('app.asar')) {
+    executablePath = executablePath.replace('app.asar', 'app.asar.unpacked');
+  }
+
+  return executablePath;
 }
 
 function execFileResult(executable, args, options, allowNonZero = false) {
